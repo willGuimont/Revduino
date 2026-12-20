@@ -9,6 +9,11 @@ Currently supports:
 
 - [Color Sensor V3](https://docs.revrobotics.com/rev-crossover-products/sensors/color-sensor)
   - Based on the [APDS-9151 by Broadcom](https://download.mikroe.com/documents/datasheets/APDS-9151%20Datasheet.pdf)
+- [TCA9548A 1-to-8 I²C multiplexer](https://learn.adafruit.com/adafruit-tca9548a-1-to-8-i2c-multiplexer-breakout/overview)
+  (Adafruit breakout and generic TCA9548A boards)
+  - `select(port)` enables port 0–7; `stop()` disables every port
+  - Address `0x70` by default; pull A0–A2 high to use `0x71`–`0x77` and pass it
+    to the constructor: `Revduino::Multiplexer multiplexer(Wire, 0x71);`
 
 ## Install and use
 
@@ -16,7 +21,7 @@ For PlatformIO, add this repository to your project's environment:
 
 ```ini
 lib_deps = 
-    willguimont/Revduino@^0.1.1
+    willguimont/Revduino@^0.4.0
 ```
 
 ```cpp
@@ -26,14 +31,14 @@ Revduino::ColorSensorV3 sensor;
 
 void setup() {
     Wire.begin();
-    if (!sensor.begin()) {
+    if (sensor.begin() != Revduino::Error::None) {
         // Device missing, wrong part ID, or I²C configuration failed.
     }
 }
 
 void loop() {
     Revduino::RawColor color;
-    if (sensor.get_raw_color(color)) {
+    if (sensor.get_raw_color(color) == Revduino::Error::None) {
         // Use color.r, color.g, color.b, color.ir.
     }
     delay(100);
@@ -62,6 +67,10 @@ pio run -e uno -e mega
 pio run -e uno_status -e mega_status
 # Build the color match example for both boards:
 pio run -e uno_match -e mega_match
+# Build the color multiplexer example for both boards:
+pio run -e uno_multiplexer -e mega_multiplexer
+# Build the multiplexer wiring scanner for both boards:
+pio run -e uno_scanner -e mega_scanner
 # Add -t upload with one environment to upload to a board.
 pio test -e native
 ```

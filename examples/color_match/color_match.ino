@@ -7,7 +7,7 @@ constexpr Revduino::Color GREEN_TARGET(0.197f, 0.561f, 0.240f);
 constexpr Revduino::Color RED_TARGET(0.561f, 0.232f, 0.114f);
 constexpr Revduino::Color YELLOW_TARGET(0.361f, 0.524f, 0.113f);
 
-Revduino::ColorSensorV3 sensor;
+Revduino::ColorSensorV3 sensor(Wire);
 Revduino::ColorMatch<4> color_matcher;
 bool                    ready = false;
 
@@ -21,9 +21,10 @@ void setup()
     color_matcher.add_color(RED_TARGET);
     color_matcher.add_color(YELLOW_TARGET);
 
-    ready = sensor.begin();
+    const auto error = sensor.begin();
+    ready            = error == Revduino::Error::None;
     if (!ready)
-        Serial.println(F("Color Sensor V3 initialization failed"));
+        Serial.println(Revduino::error_string(error));
 }
 
 void loop()
@@ -32,9 +33,10 @@ void loop()
         return;
 
     Revduino::Color detected_color;
-    if (!sensor.get_color(detected_color))
+    const auto      color_error = sensor.get_color(detected_color);
+    if (color_error != Revduino::Error::None)
     {
-        Serial.println(F("Error reading Color Sensor V3"));
+        Serial.println(Revduino::error_string(color_error));
         delay(100);
         return;
     }
