@@ -1,0 +1,53 @@
+name: Publish to PlatformIO
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to PlatformIO Registry
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Verify release tag matches library.json version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          TAG_VERSION="${RELEASE_TAG#v}"
+          LIB_VERSION=$(python3 -c 'import json; print(json.load(open("library.json"))["version"])')
+          if [ "$TAG_VERSION" != "$LIB_VERSION" ]; then
+            echo "::error::Release tag '$RELEASE_TAG' does not match library.json version '$LIB_VERSION'"
+            exit 1
+          fi
+          echo "Verified version: $LIB_VERSION"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install PlatformIO
+        run: python -m pip install platformio==6.2.0
+
+      - name: Run native unit tests
+        run: pio test -e native
+
+      - name: Build embedded targets
+        run: pio run -e uno -e mega -e uno_status -e mega_status -e uno_match -e mega_match
+
+      - name: Publish to PlatformIO Registry
+        env:
+          PLATFORMIO_AUTH_TOKEN: ${{ secrets.PLATFORMIO_AUTH_TOKEN }}
+        run: |
+          if [ -z "$PLATFORMIO_AUTH_TOKEN" ]; then
+            echo "::error::PLATFORMIO_AUTH_TOKEN secret is not set"
+            exit 1
+          fi
+          pio pkg publish --no-interactive
